@@ -161,6 +161,8 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 ## 流程
 
+![/ship-develop 流程圖：八個步驟，測試區檢查沒過會退回修改，最多兩次](docs/images/ship-develop-flow.png)
+
 1. **拉最新進度**：決定分支（`develop` → `dev` → 都沒有就問），確認要記錄在哪
 2. **修改**：找對應的 issue，只改範圍內的事
 3. **驗證**：跑測試與 build，沒過就不推送
