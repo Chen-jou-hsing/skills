@@ -21,7 +21,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 - Claude Code CLI、git
 - 能讀寫 issue 的工具，例如已登入的 GitHub CLI（`gh`）或 GitHub MCP server
-- 選用：Claude in Chrome 擴充功能，用來直接檢查測試區
+- 選用：Claude in Chrome 擴充功能，用來直接檢查測試區與操作平台設定
 
 ## 使用
 
@@ -45,9 +45,9 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 | commit 並推送到開發分支 | 推送或合併 `main`／`master` |
 | 在 issue 留言記錄結果 | 關閉 issue |
 | 你同意後建立新 issue | 沒問過就建立 issue |
+| 你逐項同意後，用 Chrome 改測試區的平台設定 | 沒問過就改部署平台或 DNS 設定 |
 | 在測試區檢查 | 開正式區檢查 |
 | | 強制推送 |
-| | 改部署平台或 DNS 設定 |
 
 這些是寫給 Claude 的指示，不是技術上的強制限制。重要分支請另外設定 branch protection。
 
@@ -57,14 +57,14 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 2. **修改**：找對應的 issue，只改範圍內的事
 3. **驗證**：跑測試與 build，沒過就不推送
 4. **記錄並推送**：寫紀錄、更新版本號、檢查沒有夾帶金鑰
-5. **檢查測試區**：有 Chrome 就直接檢查，沒有就給檢查清單；沒有網頁的給 log／API 確認步驟
+5. **檢查測試區**：有 Chrome 就直接檢查，沒有就給檢查清單；沒有網頁的給 log／API 確認步驟。需要改平台設定時，先列出要改的內容，你同意後才儲存
 6. **回報**：每項「通過／不通過／無法確認」，以及哪些沒驗證
 
 完整規則請看 [`SKILL.md`](SKILL.md)。
 
 ## 版本
 
-目前版本：0.1.0。完整流程還沒有從頭到尾實際跑過，建議先用小 issue 試。
+目前版本：0.2.0。完整流程還沒有從頭到尾實際跑過，建議先用小 issue 試。
 
 - [版本紀錄](CHANGELOG.md)
 - [開發日誌](docs/devlog/)

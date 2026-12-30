@@ -6,7 +6,7 @@
 
 | Skill | 用途 | 啟動方式 | 適用工具 | 版本 |
 |---|---|---|---|---|
-| [`ship-develop`](ship-develop/) | 給它一個 issue 或需求，從拉最新程式、修改、測試一路做到推上開發分支，再檢查測試區並回報 | 手動輸入 `/ship-develop` | Claude Code CLI | 0.1.0 |
+| [`ship-develop`](ship-develop/) | 給它一個 issue 或需求，從拉最新程式、修改、測試一路做到推上開發分支，再檢查測試區並回報 | 手動輸入 `/ship-develop` | Claude Code CLI | 0.2.0 |
 
 ## 安裝
 
