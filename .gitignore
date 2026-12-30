@@ -1,0 +1,9 @@
+# 系統檔案
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 金鑰與本機設定
+.env
+.env.*
+*.local.json
