@@ -60,37 +60,81 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 ## 實際操作步驟
 
-以下是一個只需要改平台設定、不用改程式的 issue。截圖已去識別化，灰色塊上的文字是遮蔽後加上的說明。
+以下是兩個實際跑過的例子。截圖已去識別化，灰色塊上的文字是遮蔽後加上的說明；和流程無關的段落已裁掉。
 
-### 1. 用 `claude --chrome` 啟動
+### 範例一：改程式的 issue
+
+這個 issue 有三個畫面問題：德文按鈕被截斷、分頁列超出版面、直接改網址時畫面沒更新。
+
+#### 1. 輸入指令
+
+用 `claude --chrome` 啟動後輸入指令。它會先讀 repo 和 issue，再準備能重現問題的環境。
+
+![輸入指令後讀取 issue 並準備環境](docs/images/code-01-run-command.jpg)
+
+#### 2. 重現問題、找出原因
+
+先重現再修改。這次找到的原因和 issue 裡的推測不同。
+
+![重現三個問題並找出根因](docs/images/code-02-root-cause.jpg)
+
+#### 3. 跑測試，通過才推送
+
+![前後端測試通過後提交並推送](docs/images/code-03-tests.jpg)
+
+#### 4. 等測試區更新，用 Chrome 檢查
+
+確認已是新版後才檢查，只看畫面，不按會改資料的按鈕。
+
+![用 Chrome 檢查測試區](docs/images/code-04-chrome-check.jpg)
+
+#### 5. 回報改了什麼
+
+![修改內容](docs/images/code-05-report.jpg)
+
+#### 6. 回報檢查結果
+
+檢查方式和 issue 要求不同的地方，也會寫出來。
+
+![逐項檢查結果](docs/images/code-06-results.jpg)
+
+另外發現的問題只回報，不會順手一起改，issue 也不會自己關閉。
+
+![另外發現但沒有修改的問題](docs/images/code-07-not-changed.jpg)
+
+### 範例二：只改平台設定的 issue
+
+不用改程式，所以沒有測試、版本號和推送。
+
+#### 1. 用 `claude --chrome` 啟動
 
 ![在終端機輸入 claude --chrome](docs/images/01-start-claude-chrome.jpg)
 
-### 2. 輸入指令
+#### 2. 輸入指令
 
 它會先讀 repo 和 issue，判斷這次要做什麼。
 
 ![輸入 /ship-develop 後讀取 issue 並準備 Chrome](docs/images/02-run-command.jpg)
 
-### 3. 查看現有設定
+#### 3. 查看現有設定
 
 直接在 Chrome 開後台，這時只看不改。需要登入時會停下來，由你自己登入。
 
 ![用 Chrome 查看平台的現有設定](docs/images/03-check-settings.jpg)
 
-### 4. 列出要改的內容
+#### 4. 列出要改的內容
 
 每一項都有原本的值、要改成的值、影響和還原方式。
 
 ![列出要改的內容表格](docs/images/04-review-changes.jpg)
 
-### 5. 等你同意
+#### 5. 等你同意
 
 說明這次不做什麼，你同意後才會動手。
 
 ![詢問是否同意修改](docs/images/05-ask-approval.jpg)
 
-### 6. 回報檢查結果
+#### 6. 回報檢查結果
 
 改完後檢查測試區，逐項列出結果。
 
@@ -99,8 +143,6 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 沒驗證和還沒完成的部分也會列出來。
 
 ![沒驗證與還沒完成的部分](docs/images/07-not-verified.jpg)
-
-需要改程式的 issue，會多出修改、測試、寫紀錄和推送的步驟，請看下面的「流程」。
 
 ## 授權範圍
 
@@ -130,7 +172,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 ## 版本
 
-目前版本：0.2.0。「只改平台設定」的流程已實際跑過一次；「改程式並推送」的流程還沒有從頭到尾跑過，建議先用小 issue 試。
+目前版本：0.2.0。「改程式並推送」和「只改平台設定」的流程都實際跑過一次，建議先用小 issue 試。
 
 - [版本紀錄](CHANGELOG.md)
 - [開發日誌](docs/devlog/)
