@@ -14,11 +14,13 @@ repo 在 `~/projects/<repo>`（請改成你自己的路徑）。沒給 repo 或 
 ## 1. 拉最新進度
 
 - `git status` 確認工作目錄乾淨。有不是你改的內容就停下來問，不要 stash 或還原。
+- 比對 `git remote get-url --all origin` 和 `git remote get-url --push --all origin`。不是同一個 repo，或任一邊的網址不只一個，就停下來問（同一個 repo 只差 HTTPS／SSH 沒關係）。
 - 決定開發分支：用 `git ls-remote --heads origin` 看遠端實際有哪些分支，不要用本機的 `origin/*` 判斷，那可能是已刪除的舊分支，或 single-branch clone 而不完整。有 `develop` 就用；沒有就用 `dev`；兩個都沒有就問使用者要推哪個分支，不要自己建分支。以下「開發分支」都指這個。
 - `git fetch --prune origin`。出現 `couldn't find remote ref`，或之後本機仍沒有 `origin/<開發分支>`，就是 single-branch clone：先跑 `git remote set-branches origin '*'` 再 fetch 一次。
-- 切到開發分支，`git pull --ff-only`。無法快轉就停下來說明。
+- 用 `git switch --no-overwrite-ignore <開發分支>` 切過去，再 `git merge --ff-only --no-overwrite-ignore origin/<開發分支>`。不要用 `git pull`，它會直接蓋掉本機被忽略的檔案（例如 `.env`），而且救不回來。被擋下或無法快轉就停下來說明。
+- 記下 `git rev-parse origin/<開發分支>` 當作「起點」，每次推送成功後更新。
 - 跑 `git log --oneline origin/<開發分支>..HEAD`。有任何輸出就是本機有還沒推的 commit，列出來問使用者要一起推還是先處理；不要直接推，也不要自己 reset。
-- 找測試區網址：依序看 issue、`CLAUDE.md`、`README.md`。找不到，或分不出是測試區還是正式區，就問使用者，不要猜。沒有測試區就記下來，在回報中說明。
+- 找測試區網址：依序看 issue、`CLAUDE.md`、`README.md`、部署設定，一併確認怎麼看出已是新版。找不到，或分不出是測試區還是正式區，就問使用者，不要猜。沒有測試區就記下來，在回報中說明。
 - 讀 repo 的 `CLAUDE.md`、最近 5 個 commit、`README.md` 開頭，以及專案現有的更新紀錄與開發日誌最新一篇，照該專案的格式寫。
 - 決定記錄位置：先找專案現有的（例如 `CHANGELOG.md`、`docs/devlog/`，或 `CLAUDE.md` 指定的地方）。
   - 有任何一種就沿用現有的，不另外新增其他種，也不用問
@@ -39,8 +41,8 @@ repo 在 `~/projects/<repo>`（請改成你自己的路徑）。沒給 repo 或 
 - 跑全部測試與 build，沒有測試就在回報中說明。
 - Node 專案：版本要和 `Dockerfile` 相同；不同時用免安裝版，不要切換系統的 Node。
 - Python 專案：用 pytest，在專案的虛擬環境執行；沒有就在 repo 外建一個，不要把套件裝進系統的 Python。版本以 `Dockerfile` 或 `pyproject.toml` 為準。
-- 失敗就先修。若原本就失敗，要在未修改的版本上重現才能這樣說。
-- 測試沒過不推送。
+- 這次造成的失敗要先修好，沒修好不推送。
+- 懷疑原本就失敗的，要在未修改的版本（起點）上重現才能這樣說。確認是原本就壞、又不在這次範圍內，就不要硬修；列出失敗的測試，問使用者要不要推送，同意才推，並寫進回報。
 
 ## 4. 日誌、版本號、推送
 
@@ -52,8 +54,21 @@ repo 在 `~/projects/<repo>`（請改成你自己的路徑）。沒給 repo 或 
   - Python：`pyproject.toml`，以及程式內的 `__version__`（有的話）
   - 共通：`README.md`、更新紀錄（專案有用的話）
   - 找不到任何版本號時先問使用者，不要自己新增
-- 逐一 `git add` 檔案並看過 `git diff --cached`，確認沒有 `.env`、金鑰、build 產物。
-- 推送前再 `git fetch`；遠端有新 commit 就用 `git rebase origin/<開發分支>` 整合（自己的 commit 還沒推，不需要強制推送），確認版本號沒有和新 commit 重複，再重跑測試。有衝突且無法確定怎麼解，就 `git rebase --abort` 並停下來問。
+- commit 前先確認 `git branch --show-current` 仍是開發分支，不是就停下來問。
+- 逐一 `git add` 檔案並看過 `git diff --cached`，確認沒有 `.env`、金鑰、build 產物，而且每一段都是你這次改的。有不是你改的內容（使用者可能同時在改同一個檔），就停下來問，不要 commit。
+- commit 訊息用 `refs #N` 連結 issue。不要在 `fix`、`close`、`resolve` 這類字後面接 `#N`，進到預設分支時 GitHub 會自動關閉 issue；`fix: 說明` 這種開頭沒關係。
+- 推送前再 `git fetch`，然後跑 `git merge-base --is-ancestor <起點> origin/<開發分支>`。失敗代表遠端歷史被改寫（force push），停下來問，不要 rebase 或推送，否則可能把別人刻意移除的內容（例如金鑰）帶回去。
+- 遠端有新 commit 時，rebase 也會直接蓋掉被忽略的檔案，所以先用 bash 跑以下檢查。有任何輸出就停下來問，只列檔名，不要顯示內容：
+
+  ```bash
+  awk 'NR==FNR{a[tolower($0)]=1;next}{q=tolower($0);for(p in a) if(q==p||index(q,p"/")==1||index(p,q"/")==1) print $0" <-> "p}' \
+    <(git -c core.quotePath=false ls-files -o -i --exclude-standard) \
+    <(git -c core.quotePath=false diff --name-only --no-renames --diff-filter=d HEAD...origin/<開發分支>)
+  ```
+
+  沒有輸出才用 `git rebase origin/<開發分支>` 整合（自己的 commit 還沒推，不需要強制推送），確認版本號沒有和新 commit 重複，再重跑測試。有衝突且無法確定怎麼解，就 `git rebase --abort` 並停下來問。
+- 推送前最後確認：`git branch --show-current` 是開發分支，且 `git log --oneline origin/<開發分支>..<開發分支>` 只有你這次的 commit，以及使用者同意一起推的。不符就停下來問。
+- 推送一律用 `git push --no-follow-tags origin <開發分支>:refs/heads/<開發分支>`。不要只打 `git push` 或推 `HEAD`，推去哪裡會受 git 設定和目前分支影響，也可能夾帶本機的 tag。
 - 推送後確認本機與遠端的開發分支一致。有測試區就等部署完成（看得到新版的特徵才算），最多等 10 分鐘；超過或部署失敗就停止等待，回報目前看到的狀態，測試區項目記為「無法確認」，不可當成已驗證。沒有測試區就在回報中說明。
 - 在 issue 留言記錄 commit、驗證結果與待辦。不要關閉 issue。沒有 issue 就把這些寫進第 1 步決定的記錄位置與回報。
 
