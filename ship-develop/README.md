@@ -2,6 +2,28 @@
 
 給 Claude Code CLI 使用的自訂 skill。你給它一個 issue 或需求，它會從拉最新程式一路做到推上開發分支，再打開 Chrome 檢查測試區，最後回報結果。
 
+## 為什麼做這個 skill
+
+我之前試過用 Claude Duet 幫我規劃開發流程，大致是這樣：
+
+1. Claude Duet 找出要補的洞，或由我決定，或已經有 issue
+2. 確認 issue 有驗收清單
+3. Claude Code CLI 讀程式碼，用 Plan mode 排計畫
+4. Claude Code CLI 改程式，推到 GitHub
+5. CI 自動檢查，沒過就退回 Claude Code CLI 修
+6. CI 過了才部署到測試環境
+7. Claude in Chrome 只看 issue 驗收畫面，過的打勾，沒過的在 issue 留言附截圖
+8. Claude Code CLI 照留言修正再推；方向錯了才重新規劃，同一項兩次沒過就換我看
+9. 全部打勾後，我自己推正式環境
+
+流程本身沒問題，麻煩的是中間的來回：
+
+- 在不同工具之間一直授權
+- 要把 CLI 的 session 貼過去
+- 還要把檢查內容貼給 Chrome，然後等來等去
+
+所以我把它收成一個指令：在同一個 Claude Code CLI 對話裡改程式、推上開發分支、用 Chrome 檢查測試區，沒過就接著修。需要登入、改平台設定，或同一項修了兩次還是沒過時，才停下來找我。正式環境一樣由我自己推。
+
 ## 安裝
 
 把 `SKILL.md` 放到：
@@ -36,6 +58,50 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 它只能手動輸入，Claude 不會自己啟動。
 
+## 實際操作步驟
+
+以下是一個只需要改平台設定、不用改程式的 issue。截圖已去識別化，灰色塊上的文字是遮蔽後加上的說明。
+
+### 1. 用 `claude --chrome` 啟動
+
+![在終端機輸入 claude --chrome](docs/images/01-start-claude-chrome.jpg)
+
+### 2. 輸入指令
+
+它會先讀 repo 和 issue，判斷這次要做什麼。
+
+![輸入 /ship-develop 後讀取 issue 並準備 Chrome](docs/images/02-run-command.jpg)
+
+### 3. 查看現有設定
+
+直接在 Chrome 開後台，這時只看不改。需要登入時會停下來，由你自己登入。
+
+![用 Chrome 查看平台的現有設定](docs/images/03-check-settings.jpg)
+
+### 4. 列出要改的內容
+
+每一項都有原本的值、要改成的值、影響和還原方式。
+
+![列出要改的內容表格](docs/images/04-review-changes.jpg)
+
+### 5. 等你同意
+
+說明這次不做什麼，你同意後才會動手。
+
+![詢問是否同意修改](docs/images/05-ask-approval.jpg)
+
+### 6. 回報檢查結果
+
+改完後檢查測試區，逐項列出結果。
+
+![測試區檢查結果](docs/images/06-report.jpg)
+
+沒驗證和還沒完成的部分也會列出來。
+
+![沒驗證與還沒完成的部分](docs/images/07-not-verified.jpg)
+
+需要改程式的 issue，會多出修改、測試、寫紀錄和推送的步驟，請看下面的「流程」。
+
 ## 授權範圍
 
 **輸入這個指令，就代表你同意它 commit 並直接推送到開發分支，不會開 PR。** 團隊若規定要走 PR，請先修改流程。
@@ -64,7 +130,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 ## 版本
 
-目前版本：0.2.0。完整流程還沒有從頭到尾實際跑過，建議先用小 issue 試。
+目前版本：0.2.0。「只改平台設定」的流程已實際跑過一次；「改程式並推送」的流程還沒有從頭到尾跑過，建議先用小 issue 試。
 
 - [版本紀錄](CHANGELOG.md)
 - [開發日誌](docs/devlog/)
