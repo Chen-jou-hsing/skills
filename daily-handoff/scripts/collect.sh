@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 收集某一天的工作紀錄。只讀取，不 fetch、不修改任何 repo。
 # 用法：collect.sh [--out '資料夾'] [YYYY-MM-DD]，日期預設今天；--out 只有這一次用，不改設定
+unset MSYS_NO_PATHCONV MSYS2_ARG_CONV_EXCL  # Git Bash 有設這些時，git 會讀不到 /c/... 的路徑
 export GIT_OPTIONAL_LOCKS=0 GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
 OUT=
 if [ "$1" = --out ]; then
