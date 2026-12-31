@@ -1,16 +1,32 @@
 #!/usr/bin/env bash
 # 收集某一天的工作紀錄。只讀取，不 fetch、不修改任何 repo。
-# 用法：collect.sh [YYYY-MM-DD]，預設今天
+# 用法：collect.sh [--out '資料夾'] [YYYY-MM-DD]，日期預設今天；--out 只有這一次用，不改設定
 export GIT_OPTIONAL_LOCKS=0 GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
+OUT=
+if [ "$1" = --out ]; then
+  OUT="$2"; [ -n "$OUT" ] || { echo "--out 後面要有資料夾路徑"; exit 1; }
+  shift 2
+fi
 DAY="${1:-$(date +%F)}"
-NEXT="$(date -d "$DAY +1 day" +%F)" || { echo "日期格式錯誤：$DAY"; exit 1; }
-TZO="$(date -d "$DAY" +%:z)"
+bad() { echo "日期格式錯誤：$DAY"; exit 1; }
+if date --version >/dev/null 2>&1; then  # GNU
+  NEXT="$(date -d "$DAY +1 day" +%F)" || bad
+  TZO="$(date -d "$DAY" +%:z)"
+  mday() { date -r "$1" +%F; }
+else  # macOS 內建（BSD）。不存在的日期會被自動進位，所以轉回來比對
+  [ "$(date -j -f '%Y-%m-%d %H:%M:%S' "$DAY 12:00:00" +%F 2>/dev/null)" = "$DAY" ] || bad
+  NEXT="$(date -j -v+1d -f '%Y-%m-%d %H:%M:%S' "$DAY 12:00:00" +%F)" || bad
+  TZO="$(date -j -f '%Y-%m-%d %H:%M:%S' "$DAY 00:00:00" +%z)"; TZO="${TZO%??}:${TZO#???}"
+  mday() { stat -L -f %Sm -t %F "$1"; }
+fi
+# 變數後面緊接中文時要寫成 ${x}，否則 macOS 的 Bash 3.2 可能把中文當成變數名稱的一部分
 RANGE="$DAY"T00:00:00"$TZO".."$DAY"T23:59:59"$TZO"
 
 CONF="${DAILY_HANDOFF_CONF:-$HOME/.config/daily-handoff.conf}"
-[ -f "$CONF" ] || { echo "找不到設定檔 $CONF，請參考 config.example.sh 建立"; exit 1; }
+[ -f "$CONF" ] || { echo "找不到設定檔 ${CONF}，請參考 config.example.sh 建立"; exit 1; }
 REPOS=(); GH_OWNERS=(); EXTRA_REPOS=(); EXTRA_GH_CONFIG_DIR=; OUT_DIR=
 . "$CONF"
+[ -n "$OUT" ] && OUT_DIR="$OUT"
 
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 
@@ -24,16 +40,16 @@ repo() {
   fi
   dirty="$(git -C "$d" -c core.quotePath=false status --porcelain 2>&1)"
   [ -z "$log$unp$dirty" ] && return
-  echo "## $n（$(git -C "$d" branch --show-current)）"
+  echo "## ${n}（$(git -C "$d" branch --show-current)）"
   [ -n "$log" ] && printf '當天 commit：\n%s\n' "$log"
   [ -n "$unp" ] && printf '還沒推的 commit：\n%s\n' "$(head -20 <<<"$unp")"
   if [ -n "$dirty" ]; then
     echo "還沒 commit 的檔案（最後修改日）："
     head -20 <<<"$dirty" | while IFS= read -r l; do
       f="${l:3}"; f="${f##* -> }"; f="${f#\"}"; f="${f%\"}"
-      echo "  $l（$(date -r "$d/$f" +%F 2>/dev/null || echo 已刪除)）"
+      echo "  ${l}（$(mday "$d/$f" 2>/dev/null || echo 已刪除)）"
     done
-    [ "$(wc -l <<<"$dirty")" -gt 20 ] && echo "  …共 $(wc -l <<<"$dirty") 個"
+    [ "$(wc -l <<<"$dirty")" -gt 20 ] && echo "  …共 $(($(wc -l <<<"$dirty"))) 個"
   fi
   echo
 }
@@ -54,16 +70,37 @@ for r in "${EXTRA_REPOS[@]}"; do
   GH_CONFIG_DIR="$(winpath "$EXTRA_GH_CONFIG_DIR")" gh issue list -R "$r" --state all --search "updated:$RANGE" --limit 50 \
     --json number,state,title,url -q "$J" >"$T/gh2-${r//\//-}" 2>&1 || echo "  $r 查詢失敗" >>"$T/gh2-${r//\//-}" &
 done
-if [ -n "$OUT_DIR" ]; then winpath "$OUT_DIR" >"$T/desk"
-elif command -v powershell.exe >/dev/null; then
-  powershell.exe -NoProfile -Command '[Console]::OutputEncoding=[Text.Encoding]::UTF8;[Environment]::GetFolderPath("Desktop")' | tr -d '\r' >"$T/desk" &
-else echo "$HOME/Desktop" >"$T/desk"; fi
+# 沒設定輸出資料夾時不自行決定，只查桌面位置給使用者當選項
+if [ -z "$OUT_DIR" ]; then
+  if command -v powershell.exe >/dev/null; then
+    powershell.exe -NoProfile -Command '[Console]::OutputEncoding=[Text.Encoding]::UTF8;[Environment]::GetFolderPath("Desktop")' 2>/dev/null | tr -d '\r' >"$T/desk" &
+  elif [ -d "$HOME/Desktop" ]; then echo "$HOME/Desktop" >"$T/desk"; fi
+fi
 wait
 
 echo "日期：$DAY"
-F="$(cat "$T/desk")/交接-$DAY.txt"
-command -v cygpath >/dev/null && { U="$(cygpath -u "$F")"; F="$(cygpath -w "$F")"; } || U="$F"
-[ -e "$U" ] && echo "輸出檔案：$F（已存在，要合併）" || echo "輸出檔案：$F（新檔案）"
+outfile() {
+  local p="$OUT_DIR" u f a
+  case "$p" in '~') p="$HOME" ;; '~/'*|'~\'*) p="$HOME/${p#??}" ;; esac
+  if command -v cygpath >/dev/null; then p="$(cygpath -u "$p")"
+  else case "$p" in [A-Za-z]:[\\/]*) command -v wslpath >/dev/null && p="$(wslpath -u "$p")" ;; esac; fi
+  case "$p" in /*) ;; *) echo "輸出檔案：無法使用「${OUT_DIR}」，請改用這台電腦的完整路徑"; return ;; esac
+  u="${p%/}/交接-$DAY.txt"; f="$(winpath "$u")"
+  if [ ! -d "$p" ]; then echo "輸出檔案：${f}（資料夾不存在，要先問使用者是否建立）"
+  elif [ -e "$u" ]; then echo "輸出檔案：${f}（已存在，要合併）"
+  else echo "輸出檔案：${f}（新檔案）"; fi
+  # 資料夾可能還沒建立，往上找到存在的那一層再查
+  a="$p"; while [ ! -d "$a" ]; do a="$(dirname "$a")"; done
+  if [ "$(git -C "$a" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
+    git -C "$a" check-ignore -q "$u" 2>/dev/null
+    [ $? -eq 1 ] && echo "注意：這個位置在 git repo 裡而且沒有被忽略，文件可能被 commit"
+  fi
+}
+if [ -n "$OUT_DIR" ]; then outfile
+else
+  echo "輸出檔案：尚未設定輸出資料夾，要先問使用者"
+  [ -s "$T/desk" ] && echo "桌面位置（可當選項）：$(cat "$T/desk")"
+fi
 echo; echo "# 專案（只列有動靜的，共查 $i 個；沒有 fetch，遠端的新內容可能沒列到）"
 cat "$T"/[0-9]* 2>/dev/null
 echo "# 當天有更新、和你有關的 issue／PR"; cat "$T"/gh1-* 2>/dev/null | grep . || echo "  無"

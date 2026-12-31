@@ -6,5 +6,5 @@ GH_OWNERS=(your-org)                  # 查這些帳號或組織裡和你有關�
 # EXTRA_REPOS=(your-name/your-repo)
 # EXTRA_GH_CONFIG_DIR="$HOME/.config/gh-personal"
 
-# 選用：輸出資料夾，預設是桌面
-# OUT_DIR="$HOME/Desktop"
+# 交接文件的輸出資料夾，用完整路徑。留空的話，第一次使用時會問你，再把答案寫在這裡
+OUT_DIR=

@@ -2,20 +2,22 @@
 name: daily-handoff
 description: 下班前整理今天的工作，寫成交接文件 TXT：完成的、做到一半的、明天先做什麼、等誰決定、測過和沒測過的。只讀不改。
 disable-model-invocation: true
-argument-hint: "[日期 YYYY-MM-DD] [補充說明]"
+argument-hint: "[日期 YYYY-MM-DD] [補充說明，可指定輸出資料夾]"
 ---
 
 # 每日交接文件
 
-讓使用者明天（或接手的人）看完就能繼續。只讀不改：不 commit、不推送、不動 issue、不改專案檔案，唯一會寫入的是腳本列出的那份交接文件。
+讓使用者明天（或接手的人）看完就能繼續。只讀不改：不 commit、不推送、不動 issue、不改專案檔案，只會寫入兩個地方：腳本列出的那份交接文件，以及使用者決定輸出資料夾時，設定檔的 `OUT_DIR` 那一行。
 
 ## 1. 收集
 
 執行，沒給日期就是今天：
 
 ```bash
-bash ~/.claude/skills/daily-handoff/scripts/collect.sh [YYYY-MM-DD]
+bash ~/.claude/skills/daily-handoff/scripts/collect.sh [--out '資料夾'] [YYYY-MM-DD]
 ```
+
+使用者在補充說明裡指定了輸出資料夾，才加 `--out`，而且只有這一次用。路徑一律用單引號包住，`C:\...`、`~`、空格和中文都可以；路徑裡的單引號寫成 `'\''`。
 
 腳本說找不到設定檔時，照 `config.example.sh` 問使用者要查哪些 repo，再幫忙建立。
 
@@ -26,7 +28,23 @@ bash ~/.claude/skills/daily-handoff/scripts/collect.sh [YYYY-MM-DD]
 - 其他對話視窗的內容看不到，只能從 commit 和 issue 推斷。推斷的要標明「從 commit／issue 看到」
 - 查詢失敗就寫「沒查到」，不要猜
 
-## 2. 寫檔案
+## 2. 確認輸出位置
+
+看腳本的「輸出檔案」那一行。沒辦法詢問使用者時（例如 `claude -p`），遇到下面要問的情況都不要猜位置、不要建立資料夾、不要寫檔案，直接說明原因；沒設定的話，請使用者在設定檔填 `OUT_DIR`。
+
+- **尚未設定輸出資料夾**：問使用者要放哪裡，腳本有列出桌面位置時可以當選項。使用者回答後存起來，以後不再問：
+
+  ```bash
+  bash ~/.claude/skills/daily-handoff/scripts/set-out-dir.sh '完整路徑'
+  ```
+
+- **使用者指定了這一次的位置**：不要改設定檔。使用者說「以後都放這裡」才執行 `set-out-dir.sh`
+- **資料夾不存在**：先問要不要建立，同意才建立
+- **注意：在 git repo 裡而且沒有被忽略**：第一次用這個位置時，告訴使用者文件可能被 commit，讓使用者決定照用還是換位置，不要自行改 `.gitignore`。已經決定過的，在回報時提一句就好
+
+位置有變動時（剛設定、剛建立或換了位置），重新執行一次 `collect.sh`，確認檔案是否已存在再寫。
+
+## 3. 寫檔案
 
 寫到腳本列出的「輸出檔案」，純文字、繁體中文，不用 Markdown 表格或粗體。沒有內容的節寫「無」。
 
@@ -46,6 +64,6 @@ bash ~/.claude/skills/daily-handoff/scripts/collect.sh [YYYY-MM-DD]
 - 不寫密碼、金鑰、token、`.env` 的值、recovery codes。輸出資料夾可能會同步到雲端
 - **檔案已存在時**：寫入前重新讀一次，把新內容併進對應的節；不要刪掉或改寫原有內容，那可能是另一個視窗或使用者自己寫的。原本寫「做到一半」、現在已完成的，移到「今天完成的」並註明
 
-## 3. 回報
+## 4. 回報
 
 只說：檔案位置、下班前該處理的事（當天還沒 commit 或還沒推的，沒有就說沒有），以及哪些沒查到。不要重貼整份文件。需要 commit 或推送的，問使用者，不要自己做。
