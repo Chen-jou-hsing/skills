@@ -57,6 +57,12 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 - `/ship-develop demo-project #1`
 - `/ship-develop demo-api 新增健康檢查 API`
 
+**第一次用，建議先試跑**，加上 `--dry-run` 只會查看和規劃，不改檔案、不 commit、不推送：
+
+- `/ship-develop --dry-run demo-project #1`
+
+它會列出要改的內容、會推到哪裡、會觸發什麼，以及要先決定的事。你看完同意後，才會正式執行。
+
 它只能手動輸入，Claude 不會自己啟動。
 
 **執行期間，不要在同一個資料夾改檔案或切分支**，你寫一半的內容可能會混進 commit。要同時工作，請另外 clone 一份。
@@ -177,7 +183,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 ## 版本
 
-目前版本：0.3.2。「改程式並推送」和「只改平台設定」的流程在 0.2.0 都實際跑過一次；之後新增的規則還沒有從頭到尾跑過，建議先用小 issue 試。
+目前版本：0.4.0。「改程式並推送」和「只改平台設定」的流程在 0.2.0 都實際跑過一次；之後新增的規則還沒有從頭到尾跑過，建議先用小 issue 試。
 
 - [版本紀錄](CHANGELOG.md)
 - [開發日誌](docs/devlog/)
