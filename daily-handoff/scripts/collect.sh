@@ -31,18 +31,24 @@ REPOS=(); GH_OWNERS=(); EXTRA_REPOS=(); EXTRA_GH_CONFIG_DIR=; OUT_DIR=
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 
 repo() {
-  local d="$1" n out dirty unp log
+  local d="$1" n dirty unp log stash=0
   n="$(basename "$d")"
   # worktree 和主 repo 共用 commit，只看它自己的未提交修改
   if [ -d "$d/.git" ]; then
-    log="$(git -C "$d" log --all --no-merges --since="$DAY 00:00" --until="$NEXT 00:00" --date=format:%H:%M --format='  %h %ad %an | %s')"
+    log="$(git -C "$d" log --exclude=refs/stash --all --no-merges --since="$DAY 00:00" --until="$NEXT 00:00" --date=format:%H:%M --format='  %h %ad %an | %s')"
     unp="$(git -C "$d" log --branches --not --remotes --date=short --format='  %h %ad%d %s')"
+    stash="$(git -C "$d" stash list | wc -l)"; stash=$((stash))
   fi
   dirty="$(git -C "$d" -c core.quotePath=false status --porcelain 2>&1)"
-  [ -z "$log$unp$dirty" ] && return
+  [ -z "$log$unp$dirty" ] && [ "$stash" -eq 0 ] && return
   echo "## ${n}（$(git -C "$d" branch --show-current)）"
   [ -n "$log" ] && printf '當天 commit：\n%s\n' "$log"
-  [ -n "$unp" ] && printf '還沒推的 commit：\n%s\n' "$(head -20 <<<"$unp")"
+  if [ -n "$unp" ] && [ -z "$(git -C "$d" remote)" ]; then echo "沒有遠端，commit 只在這台電腦"
+  elif [ -n "$unp" ]; then
+    printf '還沒推的 commit：\n%s\n' "$(head -20 <<<"$unp")"
+    [ "$(wc -l <<<"$unp")" -gt 20 ] && echo "  …共 $(($(wc -l <<<"$unp"))) 個，只列最新 20 個"
+  fi
+  [ "$stash" -gt 0 ] && echo "有 $stash 個 stash"
   if [ -n "$dirty" ]; then
     echo "還沒 commit 的檔案（最後修改日）："
     head -20 <<<"$dirty" | while IFS= read -r l; do
@@ -60,14 +66,15 @@ for d in "${REPOS[@]}"; do
   repo "${d%/}" >"$T/$(printf %03d $i)" 2>&1 &
   i=$((i+1))
 done
-J='.[]|"  \(.repository.nameWithOwner // "")#\(.number) [\(.state|ascii_downcase)] \(.title)\n    \(.url)"'
+# 多查一筆，用來判斷有沒有超過 50 筆
+J='(.[:50][]|"  \(.repository.nameWithOwner // "")#\(.number) [\(.state|ascii_downcase)] \(.title)\n    \(.url)"),(if length>50 then "  …超過 50 筆，只列前 50 筆" else empty end)'
 winpath() { command -v cygpath >/dev/null && cygpath -w "$1" || echo "$1"; }
 for o in "${GH_OWNERS[@]}"; do
-  gh search issues --owner "$o" --involves @me --updated "$RANGE" --include-prs --limit 50 \
+  gh search issues --owner "$o" --involves @me --updated "$RANGE" --include-prs --limit 51 \
     --json repository,number,state,title,url -q "$J" >"$T/gh1-$o" 2>&1 || echo "  $o 查詢失敗" >>"$T/gh1-$o" &
 done
 for r in "${EXTRA_REPOS[@]}"; do
-  GH_CONFIG_DIR="$(winpath "$EXTRA_GH_CONFIG_DIR")" gh issue list -R "$r" --state all --search "updated:$RANGE" --limit 50 \
+  GH_CONFIG_DIR="$(winpath "$EXTRA_GH_CONFIG_DIR")" gh issue list -R "$r" --state all --search "updated:$RANGE" --limit 51 \
     --json number,state,title,url -q "$J" >"$T/gh2-${r//\//-}" 2>&1 || echo "  $r 查詢失敗" >>"$T/gh2-${r//\//-}" &
 done
 # 沒設定輸出資料夾時不自行決定，只查桌面位置給使用者當選項

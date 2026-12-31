@@ -26,7 +26,7 @@ bash ~/.claude/skills/daily-handoff/scripts/collect.sh [--out '資料夾'] [YYYY
 - 只有標題看不出進度時，才讀該 commit 的說明或 issue 的最後幾則留言
 - commit 要看作者；別人做的不要寫成使用者完成的
 - 其他對話視窗的內容看不到，只能從 commit 和 issue 推斷。推斷的要標明「從 commit／issue 看到」
-- 查詢失敗就寫「沒查到」，不要猜
+- 查詢失敗就寫「沒查到」，不要猜；腳本提示只列出一部分時，照實註明
 
 ## 2. 確認輸出位置
 
@@ -55,7 +55,7 @@ bash ~/.claude/skills/daily-handoff/scripts/collect.sh [--out '資料夾'] [YYYY
 二、今天完成的            依專案分組，附版本或 issue 編號
 三、做到一半的            停在哪裡、下一步、相關檔案或分支
 四、等人決定或等外部的    等誰、等什麼
-五、還沒 commit／還沒推的  當天的和以前留下的分開寫
+五、還沒 commit／還沒推的  當天的和以前留下的分開寫；stash 和沒有遠端的 repo 也寫在這裡
 六、測過和沒測過的
 七、明天貼給 Claude 的文字  每個要接續的專案一段，寫明專案、issue、目前狀態、要做什麼
 ```
