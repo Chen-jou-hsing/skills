@@ -71,6 +71,8 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 - `/ship-develop demo-project #1`
 - `/ship-develop demo-api 新增健康檢查 API`
 
+**開 issue 時，建議寫「做完應該看到什麼」**，例如「送出後出現『已收到你的報名』」。沒寫的話，它只能從程式推測，會請你確認文字對不對。
+
 **第一次用，建議先試跑**，加上 `--dry-run` 只會查看和規劃，不改檔案、不 commit、不推送：
 
 - `/ship-develop --dry-run demo-project #1`
@@ -187,7 +189,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 ![/ship-develop 流程圖：八個步驟，測試區檢查沒過會退回修改，最多兩次](docs/images/ship-develop-flow.png)
 
 1. **拉最新進度**：讀專案設定檔（有的話），決定分支（`develop` → `dev` → 都沒有就問），本機有還沒推的 commit 就停下來問，確認測試區網址、推送會觸發什麼，以及要記錄在哪
-2. **修改**：找對應的 issue，只改範圍內的事
+2. **修改**：找對應的 issue，只改範圍內的事。動手前先列出做完應該看到什麼，以 issue 寫的為準
 3. **驗證**：跑測試與 build，沒過就不推送
 4. **記錄並推送**：寫紀錄、更新版本號、檢查沒有夾帶金鑰，並確認推上去的就是審過、測過的版本
 5. **檢查測試區**：部署最多等 10 分鐘，超過就回報。有 Chrome 就直接檢查，沒有就給檢查清單；看到預期的文字或變化才算通過；沒有網頁的給 log／API 確認步驟。需要改平台設定時，先列出要改的內容，你同意後才儲存
@@ -197,7 +199,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 ## 版本
 
-目前版本：0.5.1。「改程式並推送」和「只改平台設定」的流程在 0.2.0 都實際跑過一次；之後新增的規則還沒有從頭到尾跑過，建議先用小 issue 試。
+目前版本：0.5.2。「改程式並推送」和「只改平台設定」的流程在 0.2.0 都實際跑過一次；之後新增的規則還沒有從頭到尾跑過，建議先用小 issue 試。
 
 - [版本紀錄](CHANGELOG.md)
 - [開發日誌](docs/devlog/)
