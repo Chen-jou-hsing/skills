@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | [`ship-develop`](ship-develop/) | 給它一個 issue 或需求，從拉最新程式、修改、測試一路做到推上開發分支，再檢查測試區並回報 | 手動輸入 `/ship-develop` | Claude Code CLI | 0.5.2 |
 | [`daily-handoff`](daily-handoff/) | 下班前整理今天的 commit、issue 和對話內容，寫成一份交接文件 | 手動輸入 `/daily-handoff` | Claude Code CLI | 0.2.3 |
+| [`cli-lead`](cli-lead/) | 讓一個對話當主控，讀交接文件後把工作分給多個各自開視窗的 CLI，並負責交辦、收回報、核對和整理要決定的事 | 手動輸入 `/cli-lead` | Claude Code CLI | 0.1.0 |
 
 ## 安裝
 
