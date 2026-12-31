@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # 收集某一天的工作紀錄。只讀取，不 fetch、不修改任何 repo。
-# 用法：collect.sh [--out '資料夾'] [YYYY-MM-DD]，日期預設今天；--out 只有這一次用，不改設定
+# 用法：collect.sh [--session '對話識別碼'] [--out '資料夾'] [YYYY-MM-DD]，日期預設今天；--out 只有這一次用，不改設定
 unset MSYS_NO_PATHCONV MSYS2_ARG_CONV_EXCL  # Git Bash 有設這些時，git 會讀不到 /c/... 的路徑
 export GIT_OPTIONAL_LOCKS=0 GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0
-OUT=
-if [ "$1" = --out ]; then
-  OUT="$2"; [ -n "$OUT" ] || { echo "--out 後面要有資料夾路徑"; exit 1; }
-  shift 2
-fi
+. "$(dirname "${BASH_SOURCE[0]}")/session.sh"
+OUT= ARG_SID=
+while :; do
+  case "$1" in
+    --out) OUT="$2"; [ -n "$OUT" ] || { echo "--out 後面要有資料夾路徑"; exit 1; } ;;
+    --session) ARG_SID="$2" ;;
+    *) break ;;
+  esac
+  shift; [ $# -gt 0 ] && shift
+done
+session_id "$ARG_SID" || exit 1
 DAY="${1:-$(date +%F)}"
 bad() { echo "日期格式錯誤：$DAY"; exit 1; }
 if date --version >/dev/null 2>&1; then  # GNU
@@ -110,10 +116,10 @@ outfile() {
   if command -v cygpath >/dev/null; then p="$(cygpath -u "$p")"
   else case "$p" in [A-Za-z]:[\\/]*) command -v wslpath >/dev/null && p="$(wslpath -u "$p")" ;; esac; fi
   case "$p" in /*) ;; *) echo "輸出檔案：無法使用「${OUT_DIR}」，請改用這台電腦的完整路徑"; return ;; esac
-  u="${p%/}/交接-$DAY.txt"; f="$(winpath "$u")"
+  u="$(own_file "${p%/}" "$DAY")"; f="$(winpath "$u")"
   if [ ! -d "$p" ]; then echo "輸出檔案：${f}（資料夾不存在，要先問使用者是否建立）"
-  elif [ -e "$u" ]; then echo "輸出檔案：${f}（已存在，要合併）"
-  else echo "輸出檔案：${f}（新檔案）"; fi
+  elif [ -e "$u" ]; then echo "輸出檔案：${f}（這個對話寫過，要更新）"
+  else echo "輸出檔案：${f}（這個對話還沒寫過）"; fi
   # 資料夾可能還沒建立，往上找到存在的那一層再查
   a="$p"; while [ ! -d "$a" ]; do a="$(dirname "$a")"; done
   if [ "$(git -C "$a" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
