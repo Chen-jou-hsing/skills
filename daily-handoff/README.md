@@ -17,7 +17,7 @@
 
 - Claude Code CLI、Git、Bash（Windows 用 Git Bash）
 - GitHub CLI（`gh`）並已登入，用來查 issue 和 PR。不查就把設定留空
-- 在 Windows（Git Bash）和 Linux（Ubuntu）測過收集腳本。macOS 只用模擬的指令測過，沒有在實機執行
+- 收集腳本在 Windows（Git Bash）和 Linux（Ubuntu）測過；macOS 請看[已知限制](#已知限制)
 
 ## 安裝
 
@@ -62,8 +62,12 @@ cp -n daily-handoff/config.example.sh ~/.config/daily-handoff.conf
 ## 使用前請注意
 
 - 只會寫入交接文件、上一版的備份和設定檔的 `OUT_DIR`，不會 commit、推送或修改 issue。這是寫給 Claude 的指示，不是技術上的強制限制。
+- 文件可能包含專案名稱、issue 內容和未公開的進度。輸出到 repo 裡而且沒有被 git 忽略時，會提醒你，但不會自己改 `.gitignore`。
+
+## 已知限制
+
+- **macOS**：還沒在實機測過，只模擬過 macOS 的指令。遇到問題歡迎開 issue。
 - repo 以外的變動（例如主機、後台設定或其他資料夾）收集不到，只能靠這個對話的內容。
 - 看不到其他對話視窗的內容，只能從 commit 和 issue 推斷。在別的視窗做的決定，可以用補充說明告訴它。
 - 以前寫、今天才 rebase 或 amend 的 commit 會標明原本的日期，不算今天完成。查過去的日期時，之後又被 rebase 的 commit 會列在 rebase 那天。
 - 不會先 fetch，別人剛推的 commit 可能沒列到。
-- 文件可能包含專案名稱、issue 內容和未公開的進度。輸出到 repo 裡而且沒有被 git 忽略時，會提醒你，但不會自己改 `.gitignore`。
