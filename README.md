@@ -7,7 +7,7 @@
 | Skill | 用途 | 啟動方式 | 適用工具 | 版本 |
 |---|---|---|---|---|
 | [`ship-develop`](ship-develop/) | 給它一個 issue 或需求，從拉最新程式、修改、測試一路做到推上開發分支，再檢查測試區並回報 | 手動輸入 `/ship-develop` | Claude Code CLI | 0.5.1 |
-| [`daily-handoff`](daily-handoff/) | 下班前整理今天的 commit、issue 和對話內容，寫成一份交接文件 | 手動輸入 `/daily-handoff` | Claude Code CLI | 0.2.2 |
+| [`daily-handoff`](daily-handoff/) | 下班前整理今天的 commit、issue 和對話內容，寫成一份交接文件 | 手動輸入 `/daily-handoff` | Claude Code CLI | 0.2.3 |
 
 ## 安裝
 

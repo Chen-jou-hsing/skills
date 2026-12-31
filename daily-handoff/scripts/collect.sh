@@ -31,25 +31,42 @@ REPOS=(); GH_OWNERS=(); EXTRA_REPOS=(); EXTRA_GH_CONFIG_DIR=; OUT_DIR=
 
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 
+# 篩選用的是 commit 時間；rebase、amend 會更新它，但作者時間不變。作者日期不是當天的要標明
+mark() {
+  local h a c an s
+  while IFS=$'\t' read -r h a c an s; do
+    if [ "${a% *}" = "$DAY" ]; then echo "  $h ${a#* } $an | $s"
+    else echo "  $h ${c#* } $an | ${s}（${a% *} 寫的，當天重新提交）"; fi
+  done
+}
+
 repo() {
-  local d="$1" n dirty unp log stash=0
+  local d="$1" n dirty unp log head pushed= bare stash=
   n="$(basename "$d")"
   # worktree 和主 repo 共用 commit，只看它自己的未提交修改
   if [ -d "$d/.git" ]; then
-    log="$(git -C "$d" log --exclude=refs/stash --all --no-merges --since="$DAY 00:00" --until="$NEXT 00:00" --date=format:%H:%M --format='  %h %ad %an | %s')"
-    unp="$(git -C "$d" log --branches --not --remotes --date=short --format='  %h %ad%d %s')"
-    stash="$(git -C "$d" stash list | wc -l)"; stash=$((stash))
+    log="$(git -C "$d" log --exclude=refs/stash --all --no-merges --since="$DAY 00:00" --until="$NEXT 00:00" --date=format-local:'%F %H:%M' --format='%h%x09%ad%x09%cd%x09%an%x09%s' | mark)"
+    head="$(git -C "$d" rev-parse -q --verify HEAD)"  # 沒有在分支上的 commit 也要算
+    unp="$(git -C "$d" log ${head:+HEAD} --branches --not --remotes --date=short-local --format='  %h %ad%d %s')" && pushed=1
+    stash="$(git -C "$d" stash list --date=format-local:%F --format=%cd | awk -v day="$DAY" '
+      function add() { out = out s (last == day ? "當天" : last " ") "建立 " c " 個"; s = "、"; c = 0 }
+      NR > 1 && $0 != last { add() }
+      { last = $0; c++ }
+      END { if (NR) { add(); print "有 " NR " 個 stash（" out "）" } }')"
   fi
   dirty="$(git -C "$d" -c core.quotePath=false status --porcelain 2>&1)"
-  [ -z "$log$unp$dirty" ] && [ "$stash" -eq 0 ] && return
+  [ -z "$log$unp$dirty" ] && [ -z "$stash" ] && return
   echo "## ${n}（$(git -C "$d" branch --show-current)）"
   [ -n "$log" ] && printf '當天 commit：\n%s\n' "$log"
   if [ -n "$unp" ] && [ -z "$(git -C "$d" remote)" ]; then echo "沒有遠端，commit 只在這台電腦"
   elif [ -n "$unp" ]; then
     printf '還沒推的 commit：\n%s\n' "$(head -20 <<<"$unp")"
     [ "$(wc -l <<<"$unp")" -gt 20 ] && echo "  …共 $(($(wc -l <<<"$unp"))) 個，只列最新 20 個"
+  elif [ -n "$pushed" ] && [ -n "$(git -C "$d" remote)" ]; then
+    bare="$(git -C "$d" for-each-ref --format='%(refname:short) %(upstream)' refs/heads | awk 'NF == 1 { out = out s $1; s = "、" } END { print out }')"
+    echo "沒有還沒推的 commit${bare:+（沒有上游的分支：${bare}，但 commit 都已在遠端）}"
   fi
-  [ "$stash" -gt 0 ] && echo "有 $stash 個 stash"
+  [ -n "$stash" ] && echo "$stash"
   if [ -n "$dirty" ]; then
     echo "還沒 commit 的檔案（最後修改日）："
     head -20 <<<"$dirty" | while IFS= read -r l; do

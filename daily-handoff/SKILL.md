@@ -25,6 +25,7 @@ bash ~/.claude/skills/daily-handoff/scripts/collect.sh [--out '資料夾'] [YYYY
 
 - 只有標題看不出進度時，才讀該 commit 的說明或 issue 的最後幾則留言
 - commit 要看作者；別人做的不要寫成使用者完成的
+- 標明「YYYY-MM-DD 寫的，當天重新提交」的是舊 commit，今天只是 rebase 或 amend 過，不算今天完成的。這個對話或 commit 內容能證明今天有新的修改時，才寫今天改的部分
 - 其他對話視窗的內容看不到，只能從 commit 和 issue 推斷。推斷的要標明「從 commit／issue 看到」
 - 查詢失敗就寫「沒查到」，不要猜；腳本提示只列出一部分時，照實註明
 
@@ -87,6 +88,8 @@ bash ~/.claude/skills/daily-handoff/scripts/collect.sh [--out '資料夾'] [YYYY
 ```
 
 - 節的標題照抄，後面的說明不用寫進文件
+- 同一件事不要同時放第二節和第三節。還有沒做的就只放第三節，已做好的部分也寫在那裡，即使 commit 標題寫「完成」
+- 腳本寫「沒有還沒推的 commit」就是查過了，不要寫成沒查到。stash 依建立日分成當天的和以前留下的
 - 已經寫在 devlog、issue 或其他文件的，寫位置就好，不要整段重抄
 - 不寫密碼、金鑰、token、`.env` 的值、recovery codes。輸出資料夾可能會同步到雲端
 - 第八節是使用者手寫的，不要寫進任何內容。草稿寫到第七節就好，`save` 會補上這一節
