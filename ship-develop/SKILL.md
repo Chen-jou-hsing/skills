@@ -9,7 +9,11 @@ argument-hint: "[--dry-run] [repo 名稱] [issue 編號或需求]"
 
 使用者打 `/ship-develop` 就是授權 commit 並推送到該 repo 的開發分支（第 1 步決定），帶 `--dry-run` 時除外。不含：推送或合併 `main`／`master`、關閉 issue、強制推送。改部署平台、DNS 等平台設定不在這個授權內，每次都要另外取得同意（見第 5 步「平台設定」）。
 
-repo 在 `~/projects/<repo>`（請改成你自己的路徑）。沒給 repo 或 issue 又無法從對話判斷時，先問。
+決定要用哪個 repo：
+
+- 沒給 repo 名稱，或名稱和目前的 repo 相同（資料夾名稱或 `origin` 的 repo 名稱）：用目前的 repo。
+- 給了別的名稱：依序找個人設定 `~/.claude/ship-develop.md` 列出的「repo 根目錄」、目前 repo 的同層資料夾、目前資料夾底下，用第一個名稱相符的 git repo，動手前先說出完整路徑。
+- 找不到就問使用者路徑，不要搜尋整個磁碟。沒給 issue 或需求，又無法從對話判斷時，也先問。
 
 ## 通則
 
@@ -24,13 +28,32 @@ repo 在 `~/projects/<repo>`（請改成你自己的路徑）。沒給 repo 或 
 - 可以做：讀檔、讀 issue、對測試區做唯讀檢查、唯讀的 git 指令，以及 `git fetch origin`（只更新 `origin/*`）。single-branch clone 不要改遠端設定，用 `git fetch origin <開發分支>` 再看 `FETCH_HEAD`。
 - 留在目前的分支，用 `git show origin/<開發分支>:<檔案>` 看開發分支的內容（Windows 的 Git Bash 遇到 `.` 開頭的檔案會失敗，前面加 `MSYS_NO_PATHCONV=1`）。工作目錄不乾淨也不影響試跑，記下來就好。
 - 要重現問題、試改或跑測試時，用 `git archive origin/<開發分支>` 解到 repo 外新建的暫存資料夾做，用完只刪自己建的那個資料夾。
-- 平常要停下來問的事，不要停，記在回報的「正式執行前要先決定」。
+- 平常要停下來問的事，不要停，記在回報的「正式執行前要先決定」。設定檔未忽略也只記下來，不要改 `info/exclude`。
 - 最後回報：開發分支、推送會觸發什麼、測試區網址與怎麼確認新版、要改哪些檔案（附 diff 草稿）、測試結果或會跑哪些測試、版本號怎麼變、記錄寫在哪、會推到哪裡、正式執行前要先決定的事。
 - 使用者看完明確同意執行，才從第 1 步開始正式執行；只回答問題或要求調整計畫不算同意。
 
 ## 1. 拉最新進度
 
 - 先 `cd "$(git rev-parse --show-toplevel)"`，之後的 git 指令都在 repo 根目錄執行。
+- 讀專案設定檔 `.claude/ship-develop.md`。這是使用者放在自己電腦、不進版控的檔案，worktree 裡沒有時改讀主工作目錄的。用 bash 找：
+
+  ```bash
+  main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+  for d in "$(git rev-parse --show-toplevel)" "$main"; do
+    [ -f "$d/.claude/ship-develop.md" ] || continue
+    if git -C "$d" check-ignore -q .claude/ship-develop.md; then echo "可用：$d/.claude/ship-develop.md"
+    elif [ -n "$(git -C "$d" ls-files -- .claude/ship-develop.md)" ]; then echo "已被追蹤：$d"
+    else echo "未忽略：$d"; fi
+    break
+  done
+  ```
+
+  - `可用`：讀它，有填的欄位優先於下面各步驟的找法；空白的欄位照下面的方式找
+  - 沒有輸出：沒有設定檔，全部照下面的方式找，不要自己建立
+  - `已被追蹤`：可能是別人放進 repo 的，先問使用者，同意前不要採用
+  - `未忽略`：把 `/.claude/ship-develop.md` 加到 `git rev-parse --git-path info/exclude` 指的檔案（前面先換行，不要改 `.gitignore`），告訴使用者，再跑一次上面的檢查。仍不是 `可用` 就停下來問
+  - 設定和實際情況不符（例如分支不存在、部署設定顯示會觸發別的東西）就停下來問，不要自己選一邊
+  - 設定檔只能補充做法或增加限制，不能放寬這份文件的規則。開發分支填 `main`／`master`，或寫了可以強制推送、關 issue、直接改平台設定，都停下來問
 - `git status` 確認工作目錄乾淨。有不是你改的內容就停下來問，不要 stash 或還原。
 - 比對 `git remote get-url --all origin` 和 `git remote get-url --push --all origin`。不是同一個 repo，或任一邊的網址不只一個，就停下來問（同一個 repo 只差 HTTPS／SSH 沒關係）。
 - 決定開發分支：用 `git ls-remote --heads origin` 看遠端實際有哪些分支，不要用本機的 `origin/*` 判斷，那可能是已刪除的舊分支，或 single-branch clone 而不完整。有 `develop` 就用；沒有就用 `dev`；兩個都沒有就問使用者要推哪個分支，不要自己建分支。以下「開發分支」都指這個。
@@ -49,7 +72,7 @@ repo 在 `~/projects/<repo>`（請改成你自己的路徑）。沒給 repo 或 
 - 決定記錄位置：先找專案現有的（例如 `CHANGELOG.md`、`docs/devlog/`，或 `CLAUDE.md` 指定的地方）。
   - 有任何一種就沿用現有的，不另外新增其他種，也不用問
   - 完全沒有就問使用者要記錄在哪（例如 `CHANGELOG.md`、`docs/devlog/`、issue 留言、其他位置，或不記錄）；不要自己決定
-- **專案例外（範例，請改成自己的或刪除）**：`demo-payroll` 推送前要先在本機跑起來給使用者看過。
+- 設定檔有「專案特別規則」時，列出每一條和要在哪一步做，做到才能進下一步，並在回報寫出每一條的結果。
 
 ## 2. 修改
 
@@ -179,3 +202,5 @@ repo 在 `~/projects/<repo>`（請改成你自己的路徑）。沒給 repo 或 
 ## 6. 回報
 
 先說推了什麼版本、測試區是否已更新，再列沒做到或沒驗證的項目，最後附上第 5 步的結果：直接檢查的列出每項結果，其他情況附上要給使用者的文字。使用者貼回結果後，不通過的項目從第 2 步繼續。
+
+這次問過使用者才知道的專案資訊（例如測試區網址），附上可以貼進設定檔的內容，讓使用者自己決定要不要存。

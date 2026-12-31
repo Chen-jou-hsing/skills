@@ -32,12 +32,26 @@
 ~/.claude/skills/ship-develop/SKILL.md
 ```
 
-Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開新對話。
+Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開新對話。`SKILL.md` 不用修改，之後更新直接覆蓋就好。
 
-**使用前請先改 `SKILL.md` 這兩處：**
+## 設定（選用）
 
-1. repo 所在路徑，預設是 `~/projects/<repo>`
-2. 第 1 步的「專案例外」，改成自己的規則或刪除
+不設定也能用，它會自己找，找不到再問你。想少問幾次，或某個專案有特別規則時再設定。
+
+**專案設定**：把 [`ship-develop.example.md`](ship-develop.example.md) 複製到專案的 `.claude/ship-develop.md`，填需要的欄位。
+
+- 只放在你的電腦，不進版控。執行時若發現還沒被 git 忽略，會加到這個 repo 的 `.git/info/exclude`，不會動到專案的 `.gitignore`
+- 每個人、每個專案各自設定。重新 clone 後要再放一次；`git worktree` 會讀主工作目錄的那份
+- 只能補充做法或增加限制，不能放寬規則，例如不能設定成推送 `main`
+- 不要放金鑰或帳號密碼
+
+**repo 根目錄**：想在任何資料夾都能用名稱指定 repo，就建立 `~/.claude/ship-develop.md`，寫上 repo 都放在哪（可以多行）：
+
+```markdown
+- repo 根目錄：~/projects
+```
+
+沒有這個檔案時，會用目前的 repo，或找同層與目前資料夾底下名稱相符的 repo，找不到就問你。
 
 ## 需求
 
@@ -172,7 +186,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 ![/ship-develop 流程圖：八個步驟，測試區檢查沒過會退回修改，最多兩次](docs/images/ship-develop-flow.png)
 
-1. **拉最新進度**：決定分支（`develop` → `dev` → 都沒有就問），本機有還沒推的 commit 就停下來問，確認測試區網址、推送會觸發什麼，以及要記錄在哪
+1. **拉最新進度**：讀專案設定檔（有的話），決定分支（`develop` → `dev` → 都沒有就問），本機有還沒推的 commit 就停下來問，確認測試區網址、推送會觸發什麼，以及要記錄在哪
 2. **修改**：找對應的 issue，只改範圍內的事
 3. **驗證**：跑測試與 build，沒過就不推送
 4. **記錄並推送**：寫紀錄、更新版本號、檢查沒有夾帶金鑰，並確認推上去的就是審過、測過的版本
@@ -183,7 +197,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 ## 版本
 
-目前版本：0.4.0。「改程式並推送」和「只改平台設定」的流程在 0.2.0 都實際跑過一次；之後新增的規則還沒有從頭到尾跑過，建議先用小 issue 試。
+目前版本：0.5.0。「改程式並推送」和「只改平台設定」的流程在 0.2.0 都實際跑過一次；之後新增的規則還沒有從頭到尾跑過，建議先用小 issue 試。
 
 - [版本紀錄](CHANGELOG.md)
 - [開發日誌](docs/devlog/)

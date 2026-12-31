@@ -6,7 +6,7 @@
 
 | Skill | 用途 | 啟動方式 | 適用工具 | 版本 |
 |---|---|---|---|---|
-| [`ship-develop`](ship-develop/) | 給它一個 issue 或需求，從拉最新程式、修改、測試一路做到推上開發分支，再檢查測試區並回報 | 手動輸入 `/ship-develop` | Claude Code CLI | 0.4.0 |
+| [`ship-develop`](ship-develop/) | 給它一個 issue 或需求，從拉最新程式、修改、測試一路做到推上開發分支，再檢查測試區並回報 | 手動輸入 `/ship-develop` | Claude Code CLI | 0.5.0 |
 | [`daily-handoff`](daily-handoff/) | 下班前整理今天的 commit、issue 和對話內容，寫成一份交接文件 | 手動輸入 `/daily-handoff` | Claude Code CLI | 0.1.0 |
 
 ## 安裝
@@ -32,7 +32,7 @@ Copy-Item -Recurse ship-develop "$HOME\.claude\skills\"
 ## 使用前請注意
 
 - 安裝前先讀過 `SKILL.md`，確認它會做什麼。有些 skill 會修改程式、commit 或推送。
-- 部分設定需要改成自己的，例如專案路徑，請看各 skill 的 `README.md`。
+- 部分 skill 可以另外放自己的設定檔，請看各 skill 的 `README.md`。
 - skill 裡的限制是寫給 Claude 的指示，不是技術上的強制限制。重要分支請另外設定 branch protection。
 
 ## 授權
