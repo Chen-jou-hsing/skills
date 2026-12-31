@@ -151,6 +151,15 @@ argument-hint: "[--dry-run] [repo 名稱] [issue 編號或需求]"
   ```
 
   通過才用 `git rebase origin/<開發分支>` 整合（自己的 commit 還沒推，不需要強制推送），確認版本號沒有和新 commit 重複；有再改檔案就照上面的方式 commit，最後重跑測試。有衝突且無法確定怎麼解，就 `git rebase --abort` 並停下來問。
+- rebase 途中沒有「目前分支」，上面的分支檢查一定不會過。只有在解衝突時，改用這段加入解完的檔案，它會確認正在 rebase 的是開發分支：
+
+  ```bash
+  [ -z "$(git branch --show-current)" ] &&
+  [ "$(cat "$(git rev-parse --git-path rebase-merge/head-name)" "$(git rev-parse --git-path rebase-apply/head-name)" 2>/dev/null)" = "refs/heads/<開發分支>" ] &&
+  git add <解完的檔案> && echo 已加入
+  ```
+
+  沒出現 `已加入` 就停下來問。看過 `git diff --cached`，確認雙方的修改都在、沒有留下衝突標記，再跑 `GIT_EDITOR=true git rebase --continue`；還有衝突就重複，直到 `git branch --show-current` 又是開發分支。
 - 推送前最後確認：`git branch --show-current` 是開發分支，且 `git log --oneline origin/<開發分支>..<開發分支>` 只有你這次的 commit，以及使用者同意一起推的。不符，或清單是空的，就停下來問。
 - `git status --porcelain` 必須沒有輸出，否則推上去的不是測過的版本。漏掉的是你這次的修改，就補 commit 並重跑測試；是這次測試或 build 產生的檔案，確認後刪掉；其他的停下來問。
 - 有讀到專案設定檔時，推送前做「外洩檢查」：先把 `git log -p origin/<開發分支>..HEAD` 存成 repo 外的暫存檔，再用 bash 檢查。它比對設定檔裡的網址和主機名稱，開發分支本來就有的不算；只印行號，不要另外印出設定檔的值：

@@ -82,7 +82,7 @@ Windows 是 `%USERPROFILE%\.claude\skills\ship-develop\SKILL.md`。放好後開�
 
 它只能手動輸入，Claude 不會自己啟動。
 
-**執行期間，不要在同一個資料夾改檔案或切分支**，你寫一半的內容可能會混進 commit。要同時工作，請另外 clone 一份。
+**執行期間，不要在同一個資料夾改檔案或切分支**，你寫一半的內容可能會混進 commit。要同時工作，請另外 clone 一份。同時開多個 CLI 時也一樣，每個各用自己的 clone 或 `git worktree`，共用資料夾會互相擋住，改動也會混在一起。
 
 ## 實際操作步驟
 
